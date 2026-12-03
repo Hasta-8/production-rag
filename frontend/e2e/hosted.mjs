@@ -44,6 +44,9 @@ const stepNames = () => page.$$eval('.trace [data-testid^="step-"]', (els) => el
 
 await page.goto(BASE);
 await page.getByText("RECORDED DEMO").waitFor({ timeout: 15_000 });
+// ready.json and presets.json load after the first render (slower from the real host).
+await page.getByText("papers indexed").waitFor({ timeout: 15_000 });
+await page.getByRole("navigation", { name: "Preset questions" }).getByRole("button").first().waitFor({ timeout: 15_000 });
 const banner = await page.getByTestId("banner").innerText();
 check("banner says recorded, names the model and the corpus", /Qwen3/.test(banner) && /28 papers/.test(banner), banner.replace(/\s+/g, " "));
 check("no Replay toggle (it can only replay)", (await page.getByRole("button", { name: /Replay mode/ }).count()) === 0);
