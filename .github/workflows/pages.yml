@@ -1,0 +1,47 @@
+name: Pages
+
+# Publishes the hosted demo: the UI built with VITE_STATIC=1 plus demo/hosted/ (recorded
+# preset runs and the open-licensed PDFs they cite, from scripts/export_static_demo.py).
+# No API behind it, so it only plays the recorded runs.
+on:
+  push:
+    branches: [main]
+    paths: ["frontend/**", "demo/hosted/**", ".github/workflows/pages.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - name: Build the hosted UI
+        run: VITE_STATIC=1 npx vite build --base=/production-rag/ --outDir dist-static --sourcemap false
+      - name: Add the recorded runs and papers
+        run: cp -r ../demo/hosted dist-static/static
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: frontend/dist-static
+      - id: deployment
+        uses: actions/deploy-pages@v5

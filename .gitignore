@@ -44,3 +44,6 @@ docs/build_report*.py
 .DS_Store
 .vscode/
 .idea/
+
+# Hosted demo build (the Pages workflow builds its own)
+frontend/dist-static/

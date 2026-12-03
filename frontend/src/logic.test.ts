@@ -92,4 +92,21 @@ describe("playReplay", () => {
     expect(seen.map((e) => e.event)).toEqual(["meta", "token", "final"]);
     expect(seen[2].data).toMatchObject({ replay: true, cached: false });
   });
+
+  it("skipping mid-wait ends the current wait at once", async () => {
+    const rec = {
+      preset_id: "cited",
+      events: [
+        { t_ms: 0, event: "meta", data: {} },
+        { t_ms: 30_000, event: "final", data: {} },
+      ],
+    } as never;
+    const control = { skip: false };
+    const seen: string[] = [];
+    const started = Date.now();
+    setTimeout(() => (control.skip = true), 50);
+    await playReplay(rec, (e) => seen.push(e.event), control);
+    expect(Date.now() - started).toBeLessThan(1000);
+    expect(seen).toEqual(["meta", "final"]);
+  });
 });

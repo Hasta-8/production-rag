@@ -1,4 +1,5 @@
 import type { QueryResponse, Source } from "../api";
+import { STATIC } from "../api";
 import type { RunState } from "../run";
 import { resultKind } from "../run";
 
@@ -56,7 +57,11 @@ export function AnswerPanel({ run, onCite }: { run: RunState; onCite: (s: Source
   if (status === "idle") {
     return (
       <section className="panel answer-panel empty">
-        <p>Ask about the indexed AI/ML papers, or pick a preset above.</p>
+        <p>
+          {STATIC
+            ? "Pick a question above to replay a run recorded on the real system."
+            : "Ask about the indexed AI/ML papers, or pick a preset above."}
+        </p>
       </section>
     );
   }

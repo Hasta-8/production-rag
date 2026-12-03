@@ -9,9 +9,11 @@ export function Banner({
   run,
   view,
   onView,
+  hosted = false,
   replayMode,
   onReplayMode,
 }: {
+  hosted?: boolean; // the static GitHub Pages demo: recorded runs only
   ready: Ready | null;
   readyError: string | null;
   run: RunState;
@@ -21,13 +23,21 @@ export function Banner({
   onReplayMode: (on: boolean) => void;
 }) {
   let queue = "idle";
-  if (run.status === "running") queue = run.queuedPosition ? `busy · you're next (#${run.queuedPosition})` : "answering";
+  if (run.status === "running")
+    queue = run.queuedPosition ? `busy · you're next (#${run.queuedPosition})` : "answering";
   if (run.error?.code === "busy") queue = "busy · another question is being answered";
   return (
     <header className="banner">
       <div className="brand">Production RAG</div>
       <div className="facts" data-testid="banner">
-        {ready ? (
+        {hosted ? (
+          <>
+            <strong className="demo">RECORDED DEMO</strong>
+            <span>real runs, recorded on a laptop CPU{ready ? ` · ${ready.models.primary}` : ""}</span>
+            {ready && <span>{ready.documents} papers indexed</span>}
+            <span>no new questions here</span>
+          </>
+        ) : ready ? (
           <>
             {ready.demo_mode && <strong className="demo">DEMO MODE</strong>}
             <span>local models · {ready.models.primary}</span>
@@ -43,15 +53,17 @@ export function Banner({
           </span>
         )}
       </div>
-      <button
-        type="button"
-        className={`replay-toggle ${replayMode ? "on" : ""}`}
-        aria-pressed={replayMode}
-        onClick={() => onReplayMode(!replayMode)}
-        title="Play recorded runs of the presets instead of running the model"
-      >
-        Replay mode {replayMode ? "on" : "off"}
-      </button>
+      {!hosted && (
+        <button
+          type="button"
+          className={`replay-toggle ${replayMode ? "on" : ""}`}
+          aria-pressed={replayMode}
+          onClick={() => onReplayMode(!replayMode)}
+          title="Play recorded runs of the presets instead of running the model"
+        >
+          Replay mode {replayMode ? "on" : "off"}
+        </button>
+      )}
       <div className="views" role="tablist" aria-label="View">
         {(["single", "compare"] as const).map((v) => (
           <button

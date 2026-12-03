@@ -141,17 +141,49 @@ async function getJson<T>(path: string, init?: RequestInit): Promise<T> {
   return (await r.json()) as T;
 }
 
-export const api = {
-  ready: () => getJson<Ready>("/ready"),
-  presets: () => getJson<{ presets: Preset[]; demo_mode: boolean }>("/v1/demo/presets"),
-  replay: (id: string) => getJson<Replay>(`/v1/demo/replays/${encodeURIComponent(id)}`),
-  compare: (question: string, modes: Mode[], k = 10) =>
-    getJson<CompareResponse>("/v1/compare", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ question, modes, k }),
-    }),
-};
+/**
+ * The hosted demo (GitHub Pages, `VITE_STATIC=1`): no API behind the page. It reads the
+ * recorded preset runs and the cited PDFs from `static/` (built by
+ * `scripts/export_static_demo.py`) and can't run new questions.
+ */
+export const STATIC = import.meta.env.VITE_STATIC === "1";
+const staticUrl = (path: string) => `${import.meta.env.BASE_URL}static/${path}`;
+
+/** In the hosted demo, cited PDFs are served from static/papers/ instead of the API. */
+export function staticPdfUrls<T>(data: T): T {
+  const text = JSON.stringify(data).replace(/\/v1\/documents\/([0-9a-f]+)\/file/g, (_, id: string) =>
+    staticUrl(`papers/${id}.pdf`),
+  );
+  return JSON.parse(text) as T;
+}
+
+const NOT_HOSTED = new ApiError(
+  501,
+  "static_demo",
+  "This hosted demo only plays the recorded questions. To ask your own, run the project locally (see the README).",
+);
+
+export const api = STATIC
+  ? {
+      ready: () => getJson<Ready>(staticUrl("ready.json")),
+      presets: () => getJson<{ presets: Preset[]; demo_mode: boolean }>(staticUrl("presets.json")),
+      replay: async (id: string) =>
+        staticPdfUrls(await getJson<Replay>(staticUrl(`replays/${encodeURIComponent(id)}.json`))),
+      compare: async (_question: string, _modes: Mode[], _k = 10): Promise<CompareResponse> => {
+        throw NOT_HOSTED;
+      },
+    }
+  : {
+      ready: () => getJson<Ready>("/ready"),
+      presets: () => getJson<{ presets: Preset[]; demo_mode: boolean }>("/v1/demo/presets"),
+      replay: (id: string) => getJson<Replay>(`/v1/demo/replays/${encodeURIComponent(id)}`),
+      compare: (question: string, modes: Mode[], k = 10) =>
+        getJson<CompareResponse>("/v1/compare", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ question, modes, k }),
+        }),
+    };
 
 // ------------------------------------------------------------------ streaming
 
@@ -188,11 +220,7 @@ export interface StreamHandlers {
 }
 
 /** POST /v1/query/stream (EventSource can't POST, so fetch + a reader). */
-export async function streamQuery(
-  question: string,
-  handlers: StreamHandlers,
-  signal?: AbortSignal,
-): Promise<void> {
+export async function streamQuery(question: string, handlers: StreamHandlers, signal?: AbortSignal): Promise<void> {
   const r = await fetch("/v1/query/stream", {
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "text/event-stream" },

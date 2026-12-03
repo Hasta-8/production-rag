@@ -8,14 +8,19 @@ export interface PlayControl {
   skip: boolean; // set to true to play the rest at once
 }
 
-const sleep = (ms: number, signal?: AbortSignal) =>
+// Waits `ms`, or less if the run is aborted or skipped (a recorded wait can be 30 s+, so
+// "skip to the end" must not wait for it to finish).
+const sleep = (ms: number, control: PlayControl, signal?: AbortSignal) =>
   new Promise<void>((resolve) => {
-    if (ms <= 0 || signal?.aborted) return resolve();
-    const t = setTimeout(resolve, ms);
-    signal?.addEventListener("abort", () => {
+    if (ms <= 0 || signal?.aborted || control.skip) return resolve();
+    const done = () => {
       clearTimeout(t);
+      clearInterval(poll);
       resolve();
-    });
+    };
+    const t = setTimeout(done, ms);
+    const poll = setInterval(() => control.skip && done(), 100);
+    signal?.addEventListener("abort", done);
   });
 
 export async function playReplay(
@@ -27,7 +32,7 @@ export async function playReplay(
   let last = 0;
   for (const e of rec.events ?? []) {
     if (signal?.aborted) return;
-    if (!control.skip) await sleep(e.t_ms - last, signal);
+    if (!control.skip) await sleep(e.t_ms - last, control, signal);
     last = e.t_ms;
     if (signal?.aborted) return;
     const data =

@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useReducer, useRef, useState } from "react";
 import type { CompareResponse, Preset, Ready, Replay, Source } from "./api";
-import { api, ApiError, streamQuery } from "./api";
+import { api, ApiError, STATIC, streamQuery } from "./api";
 import { AnswerPanel } from "./components/Answer";
 import { Banner, PresetBar, type View } from "./components/Banner";
 import { CompareView } from "./components/CompareView";
@@ -21,7 +21,7 @@ export default function App() {
   const [compareKey, setCompareKey] = useState(0);
   const [hint, setHint] = useState<string | null>(null);
   const abort = useRef<AbortController | null>(null);
-  const [replayMode, setReplayMode] = useState(false);
+  const [replayMode, setReplayMode] = useState(STATIC); // the hosted demo can only replay
   const [replayInfo, setReplayInfo] = useState<Replay | null>(null);
   const [injected, setInjected] = useState<CompareResponse | null>(null);
   const control = useRef<PlayControl>({ skip: false });
@@ -130,6 +130,7 @@ export default function App() {
         run={run}
         view={view}
         onView={setView}
+        hosted={STATIC}
         replayMode={replayMode}
         onReplayMode={(on) => {
           abort.current?.abort();
@@ -177,7 +178,13 @@ export default function App() {
               aria-label="Question"
               value={question}
               onChange={(e) => setQuestion(e.target.value)}
-              placeholder={replayMode ? "Replay mode plays the recorded presets only" : "Ask about the indexed AI/ML papers…"}
+              placeholder={
+                STATIC
+                  ? "This hosted demo plays the recorded questions above; run it locally to ask your own"
+                  : replayMode
+                    ? "Replay mode plays the recorded presets only"
+                    : "Ask about the indexed AI/ML papers…"
+              }
               maxLength={ready?.demo_mode ? 500 : 4000}
               disabled={replayMode}
             />
@@ -197,8 +204,19 @@ export default function App() {
         </>
       )}
       <footer className="muted small">
-        Fully local: bge-small embeddings, BM25, a MiniLM cross-encoder and Qwen3-1.7B on this laptop's CPU. No
-        data leaves the machine.
+        {STATIC ? (
+          <>
+            Recorded on a 4-core laptop CPU with the real pipeline: bge-small embeddings, BM25, a MiniLM cross-encoder
+            and Qwen3-1.7B, all local. Cited papers are open-licensed (credits in{" "}
+            <a href={`${import.meta.env.BASE_URL}static/CREDITS.md`}>CREDITS.md</a>). Code and how to run it:{" "}
+            <a href="https://github.com/Hasta-8/production-rag">github.com/Hasta-8/production-rag</a>
+          </>
+        ) : (
+          <>
+            Fully local: bge-small embeddings, BM25, a MiniLM cross-encoder and Qwen3-1.7B on this laptop's CPU. No data
+            leaves the machine.
+          </>
+        )}
       </footer>
     </div>
   );

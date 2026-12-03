@@ -10,7 +10,7 @@ security layers serves it, and a web UI shows every pipeline step.
 
 ![The demo UI: a cited answer, the pipeline trace with per-chunk ranks, and the cited page with the passage highlighted](assets/screenshots/answer-trace-viewer.png)
 
-**▶ [4-minute narrated walkthrough video](https://youtu.be/EQdFXa5EfL4)**: a live run of every preset. The waits while the CPU generates an answer are sped up 8×, and the captions say where.
+**▶ [Try the interactive demo](https://hasta-8.github.io/production-rag/)** (recorded runs of the preset questions, in the real UI: trace, citations, the cited PDF page) · **[4-minute narrated walkthrough video](https://youtu.be/EQdFXa5EfL4)**: a live run of every preset. The waits while the CPU generates an answer are sped up 8×, and the captions say where.
 
 ## Results
 
@@ -109,6 +109,14 @@ several projects can share one copy.
   Verified 2026-11-22: the container turns healthy, is ready after about 45 s
   of model loading, and passes the same 23 browser checks as the local demo.
   `demo.sh` remains the quickest way to run it on the laptop.
+- **Hosted demo (GitHub Pages):** https://hasta-8.github.io/production-rag/ is the
+  same UI built with `VITE_STATIC=1`, with no API behind it. It plays the recorded
+  runs of the six presets (labelled RECORDED DEMO and REPLAY, never live) and opens
+  the cited pages from copies of the cited papers, all openly licensed (CC BY,
+  BY-SA, BY-NC-SA; `demo/hosted/CREDITS.md`). New questions need a local run.
+  `uv run python scripts/export_static_demo.py` rebuilds `demo/hosted/` after
+  re-recording; `.github/workflows/pages.yml` publishes it; `frontend/e2e/hosted.mjs`
+  checks the build in Chrome (every preset, PDF viewer, no API call).
 
 ## Limitations
 
@@ -159,7 +167,8 @@ several projects can share one copy.
 | Held-out question set for changes chosen after seeing results | IMPLEMENTED |
 | FastAPI service: security, caching, rate limits, streaming, observability | IMPLEMENTED |
 | Demo UI: chat, citation viewer, trace panel, compare mode | IMPLEMENTED |
-| Local demo: Docker, start script, Cloudflare tunnel | PLANNED |
+| Local demo: Docker, start script, Cloudflare tunnel | IMPLEMENTED |
+| Hosted demo of the recorded presets (GitHub Pages) | IMPLEMENTED |
 
 ## Corpus
 

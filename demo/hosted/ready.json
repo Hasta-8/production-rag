@@ -1,0 +1,11 @@
+{
+  "status": "ready",
+  "documents": 28,
+  "chunks": 2829,
+  "index_version": "v-3358110700c6",
+  "models": {
+    "primary": "Qwen3-1.7B-Q8_0",
+    "fallback": null
+  },
+  "demo_mode": true
+}

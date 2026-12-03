@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { CompareResponse, Hit, Mode } from "../api";
-import { api, ApiError } from "../api";
+import { api, ApiError, STATIC } from "../api";
 
 const MODES: { mode: Mode; label: string; score: (h: Hit) => string }[] = [
   { mode: "dense", label: "Dense only", score: (h) => `cos ${h.dense_score?.toFixed(3) ?? "–"}` },
@@ -34,7 +34,13 @@ export function CompareView({
     setBusy(true);
     setError(null);
     try {
-      setResult(await api.compare(q, MODES.map((m) => m.mode), 10));
+      setResult(
+        await api.compare(
+          q,
+          MODES.map((m) => m.mode),
+          10,
+        ),
+      );
     } catch (e) {
       setError(e instanceof ApiError ? e : new ApiError(0, "network", "The service can't be reached."));
     } finally {
@@ -66,9 +72,14 @@ export function CompareView({
           aria-label="Question to compare"
           value={question}
           onChange={(e) => onQuestion(e.target.value)}
-          placeholder="A question that hinges on an exact name or number…"
+          placeholder={
+            STATIC
+              ? "Pick the recorded “Exact term” question above"
+              : "A question that hinges on an exact name or number…"
+          }
+          disabled={STATIC}
         />
-        <button type="submit" disabled={busy || !question.trim()}>
+        <button type="submit" disabled={STATIC || busy || !question.trim()}>
           {busy ? "Comparing…" : "Compare"}
         </button>
       </form>
